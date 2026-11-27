@@ -1,3 +1,5 @@
+<img src="Resources/icon-1024.png" width="128" alt="UsageBar icon" align="right">
+
 # UsageBar
 
 A small macOS menu bar app that shows, next to your Wi-Fi icon:
@@ -112,6 +114,8 @@ Sources/UsageBar/
   Providers/                        disk, Claude (CLI + Desktop), Codex, Gemini
   Views/                            popover (SwiftUI), settings window, components
 scripts/build-app.sh                release build and .app bundle
+scripts/make-icon.sh                redraws Resources/icon-1024.png and AppIcon.icns
+Resources/                          app icon
 ```
 
 ## Development

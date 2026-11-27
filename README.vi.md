@@ -1,3 +1,5 @@
+<img src="Resources/icon-1024.png" width="128" alt="Icon UsageBar" align="right">
+
 # UsageBar (Tiếng Việt)
 
 App menu bar nhỏ cho macOS. Ngay cạnh icon Wi-Fi, nó cho biết:
