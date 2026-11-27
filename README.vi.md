@@ -5,7 +5,7 @@ App menu bar nhỏ cho macOS. Ngay cạnh icon Wi-Fi, nó cho biết:
 - ổ đĩa còn trống bao nhiêu, và
 - hạn mức **Claude**, **ChatGPT (Codex)**, **Gemini** còn lại bao nhiêu, cho từng tài khoản đã đăng nhập trên máy.
 
-Mỗi dịch vụ có một ô riêng trên menu bar, tự xoay vòng qua các số (`5h 66%` → `7d 39%` → …). Bấm vào ô bất kỳ để mở popover tổng quan.
+Mỗi dịch vụ có một ô riêng trên menu bar, hiện cùng lúc giới hạn 5 giờ và tuần (`MAIN 5h 66% 7d 39%`) có tô màu, tự xoay vòng giữa các tài khoản. Bấm vào ô bất kỳ để mở popover tổng quan.
 
 [English](README.md)
 
@@ -19,11 +19,12 @@ Mỗi dịch vụ có một ô riêng trên menu bar, tự xoay vòng qua các s
 
 - **Ô xoay vòng.** Có ô cho Ổ đĩa, Claude, ChatGPT, Gemini, xếp theo đúng thứ tự đó. Mọi số % là phần **còn lại**, không phải phần đã dùng.
   - Ổ đĩa: `% trống` → `GB trống`
-  - Claude / ChatGPT: phiên `5h` và giới hạn tuần `7d` của từng tài khoản
+  - Claude / ChatGPT: phiên `5h` và giới hạn tuần `7d` đứng cạnh nhau, từng tài khoản một
+  - Mỗi số tô màu theo phần còn lại: xanh lá (từ 50%) → vàng (25–50%) → cam (10–25%) → đỏ (dưới 10%). Tuần đã đỏ thì số 5h cũng đỏ, vì phiên 5 giờ lúc đó cũng không dùng được.
   - Gemini: hạn mức ngày `24h`
   - Rê chuột vào ô thì nó dừng xoay và hiện tooltip đầy đủ.
 - **Nhiều tài khoản.** Mỗi tài khoản có nhãn tối đa 4 ký tự (`MAIN`, `WORK`, `PRO`…), hiện cạnh icon. Đổi nhãn ngay trong popover hoặc trong Settings.
-- **Cảnh báo.** Ô chuyển màu cam khi còn dưới 20% (chỉnh được) hoặc ổ trống dưới 10%. Popover khi đó hiện banner liệt kê những gì sắp cạn.
+- **Cảnh báo.** Khi một giới hạn còn dưới 20% (chỉnh được), popover hiện banner liệt kê những gì sắp cạn. Ô ổ đĩa chuyển cam khi trống dưới 10%.
 - **Mở nhanh app.** Thẻ ổ đĩa có nút **Open** để mở app tự chọn, ví dụ Disk Utility hoặc app dọn ổ của bên thứ ba.
 - **Kiểu gộp một ô** cho MacBook có tai thỏ, menu bar chật.
 

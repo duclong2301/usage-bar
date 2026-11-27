@@ -5,7 +5,7 @@ A small macOS menu bar app that shows, next to your Wi-Fi icon:
 - how much **disk space** is left, and
 - how much of your **Claude**, **ChatGPT (Codex)** and **Gemini** usage limits is left, for every account signed in on the Mac.
 
-Each provider gets its own menu bar item that rotates through its numbers (`5h 66%` → `7d 39%` → …). Click any item for the full overview.
+Each provider gets its own menu bar item showing the 5-hour and weekly limits side by side (`MAIN 5h 66% 7d 39%`), colour-coded, rotating between accounts. Click any item for the full overview.
 
 [Tiếng Việt](README.vi.md)
 
@@ -21,11 +21,12 @@ Each provider gets its own menu bar item that rotates through its numbers (`5h 6
 
 - **Rotating menu bar items.** One item each for Disk, Claude, ChatGPT and Gemini, in that order. Every number is what's **left**, not what's used.
   - Disk: `% free` → `GB free`
-  - Claude / ChatGPT: `5h` session and `7d` weekly limit for each account
+  - Claude / ChatGPT: `5h` session and `7d` weekly limit side by side, one account at a time
+  - Each number is coloured by what's left: green (50%+) → yellow (25–50%) → orange (10–25%) → red (under 10%). When the weekly limit is red, the 5h number turns red too, since the session can't be used either.
   - Gemini: daily quota (`24h`)
   - Hover an item to pause it and see a tooltip with everything.
 - **Several accounts per provider.** Each account gets a label of up to 4 characters (`MAIN`, `WORK`, `PRO`…) shown next to the icon. Rename it right in the popover or in Settings.
-- **Warnings.** An item turns orange when a limit drops below 20% left (configurable) or the disk has less than 10% free. The popover then shows a banner listing what's low.
+- **Warnings.** The popover shows a banner listing what's low when a limit drops below 20% left (configurable). The disk item turns orange when less than 10% is free.
 - **Quick-open app.** The disk card has an **Open** button for an app of your choice, such as Disk Utility or a third-party cleaner.
 - **Single-item layout** for notched MacBooks with a crowded menu bar: one item that cycles through everything.
 - Light and dark mode, launch at login, and a refresh interval you can change.

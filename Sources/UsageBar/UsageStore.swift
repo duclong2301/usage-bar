@@ -36,16 +36,29 @@ final class UsageStore: ObservableObject {
         disk = DiskProvider.snapshot()
 
         let desktopOn = settings.claudeDesktopEnabled && allowDesktop
-        async let desktop = ClaudeDesktopProvider.fetch(enabled: desktopOn)
-        async let cli = ClaudeCLIProvider.fetch()
-        async let codex = CodexProvider.fetch()
-        async let gemini = GeminiProvider.fetch()
-        let fresh = [await desktop, await cli, await codex, await gemini].compactMap { $0 }
-
-        let old = accounts
-        accounts = fresh.map { new in Self.merge(new, old.first { $0.id == new.id }) }
+        // Apply each source as soon as it answers, so one slow source (e.g. waiting on a
+        // Keychain prompt) doesn't hold back the others.
+        await withTaskGroup(of: (AccountSource, AccountUsage?).self) { group in
+            group.addTask { (.claudeDesktop, await ClaudeDesktopProvider.fetch(enabled: desktopOn)) }
+            group.addTask { (.claudeCLI, await ClaudeCLIProvider.fetch()) }
+            group.addTask { (.codex, await CodexProvider.fetch()) }
+            group.addTask { (.gemini, await GeminiProvider.fetch()) }
+            for await (source, result) in group {
+                apply(source: source, result: result)
+            }
+        }
         lastUpdated = Date()
         isRefreshing = false
+    }
+
+    private func apply(source: AccountSource, result: AccountUsage?) {
+        var list = accounts
+        let old = list.first { $0.id == source.rawValue }
+        list.removeAll { $0.id == source.rawValue }
+        if let result { list.append(Self.merge(result, old)) }
+        let order = AccountSource.allCases.map(\.rawValue)
+        list.sort { (order.firstIndex(of: $0.id) ?? 99) < (order.firstIndex(of: $1.id) ?? 99) }
+        accounts = list
     }
 
     /// Sample numbers for documentation screenshots (`--snapshot <dir> --demo`).

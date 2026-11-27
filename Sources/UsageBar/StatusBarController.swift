@@ -5,11 +5,27 @@ import SwiftUI
 /// One menu bar item per provider (or one combined item), each rotating through its frames.
 @MainActor
 final class StatusBarController: NSObject {
+    private struct Part: Equatable {
+        let label: String?
+        let text: String
+        let color: NSColor?   // nil = normal menu bar text colour
+    }
+
     private struct Frame: Equatable {
         let symbol: String
         let tag: String?
-        let text: String
-        let warn: Bool
+        let parts: [Part]
+        let iconColor: NSColor?
+    }
+
+    /// Green → yellow → orange → red as the amount left shrinks.
+    static func levelColor(remaining: Double) -> NSColor {
+        switch remaining {
+        case 50...: return .systemGreen
+        case 25..<50: return .systemYellow
+        case 10..<25: return .systemOrange
+        default: return .systemRed
+        }
     }
 
     private let store: UsageStore
@@ -75,10 +91,10 @@ final class StatusBarController: NSObject {
 
     private func diskFrames() -> [Frame] {
         guard let d = store.disk else { return [] }
-        let warn = d.freePercent < Double(settings.diskWarnPercent)
+        let warn: NSColor? = d.freePercent < Double(settings.diskWarnPercent) ? .systemOrange : nil
         let symbol = "gauge.with.dots.needle.33percent"
-        return [Frame(symbol: symbol, tag: nil, text: Format.percent(d.freePercent), warn: warn),
-                Frame(symbol: symbol, tag: nil, text: Format.bytes(d.available), warn: warn)]
+        return [Frame(symbol: symbol, tag: nil, parts: [Part(label: nil, text: Format.percent(d.freePercent), color: warn)], iconColor: warn),
+                Frame(symbol: symbol, tag: nil, parts: [Part(label: nil, text: Format.bytes(d.available), color: warn)], iconColor: warn)]
     }
 
     private func frames(for provider: Provider) -> [Frame] {
@@ -89,13 +105,16 @@ final class StatusBarController: NSObject {
             let tag = multi ? settings.label(for: acc.id) : nil
             if acc.windows.isEmpty {
                 if case .notConnected = acc.status { continue }
-                out.append(Frame(symbol: provider.symbol, tag: tag, text: "—", warn: true))
+                out.append(Frame(symbol: provider.symbol, tag: tag, parts: [Part(label: nil, text: "—", color: .systemOrange)], iconColor: nil))
                 continue
             }
-            for w in acc.windows {
-                out.append(Frame(symbol: provider.symbol, tag: tag, text: "\(w.label) \(Format.percent(w.remaining))",
-                                 warn: w.remaining < Double(settings.limitWarnPercent)))
+            // A weekly limit in the red blocks the 5h session too, so it turns red as well.
+            let weekRed = acc.windows.contains { $0.label.hasSuffix("d") && Self.levelColor(remaining: $0.remaining) == .systemRed }
+            let parts = acc.windows.map { w in
+                Part(label: w.label, text: Format.percent(w.remaining),
+                     color: weekRed ? .systemRed : Self.levelColor(remaining: w.remaining))
             }
+            out.append(Frame(symbol: provider.symbol, tag: tag, parts: parts, iconColor: nil))
         }
         return out
     }
@@ -129,10 +148,14 @@ final class StatusBarController: NSObject {
             guard let item = items[key], let button = item.button else { continue }
             let index = paused[key] ?? tick
             let f = frames[index % frames.count]
-            button.image = image(f.symbol, warn: f.warn)
+            button.image = image(f.symbol, color: f.iconColor)
             button.imagePosition = .imageLeading
-            button.attributedTitle = title(f)
-            item.length = width(for: frames)
+            // Build the text in the menu bar's own appearance so the dimmed colours resolve
+            // against a dark or light bar correctly.
+            button.effectiveAppearance.performAsCurrentDrawingAppearance {
+                button.attributedTitle = title(f)
+                item.length = width(for: frames)
+            }
             button.toolTip = tooltip(for: key)
         }
     }
@@ -160,11 +183,11 @@ final class StatusBarController: NSObject {
         paused[key] = nil
     }
 
-    private func image(_ symbol: String, warn: Bool) -> NSImage? {
+    private func image(_ symbol: String, color: NSColor?) -> NSImage? {
         let base = NSImage.SymbolConfiguration(pointSize: 13, weight: .medium)
         guard var img = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(base) else { return nil }
-        if warn {
-            img = img.withSymbolConfiguration(NSImage.SymbolConfiguration(paletteColors: [.systemOrange])) ?? img
+        if let color {
+            img = img.withSymbolConfiguration(NSImage.SymbolConfiguration(paletteColors: [color])) ?? img
             img.isTemplate = false
         } else {
             img.isTemplate = true
@@ -173,20 +196,24 @@ final class StatusBarController: NSObject {
     }
 
     private func title(_ f: Frame) -> NSAttributedString {
-        let color: NSColor = f.warn ? .systemOrange : .labelColor
+        let small: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 9, weight: .bold),
+            .foregroundColor: NSColor.labelColor.withAlphaComponent(0.65),
+            .kern: 0.3,
+            .baselineOffset: 1
+        ]
         let s = NSMutableAttributedString(string: " ")
         if let tag = f.tag, !tag.isEmpty {
-            s.append(NSAttributedString(string: tag + " ", attributes: [
-                .font: NSFont.systemFont(ofSize: 9, weight: .bold),
-                .foregroundColor: color.withAlphaComponent(0.8),
-                .kern: 0.3,
-                .baselineOffset: 1
+            s.append(NSAttributedString(string: tag + "  ", attributes: small))
+        }
+        for (i, p) in f.parts.enumerated() {
+            if i > 0 { s.append(NSAttributedString(string: "  ", attributes: small)) }
+            if let label = p.label { s.append(NSAttributedString(string: label + " ", attributes: small)) }
+            s.append(NSAttributedString(string: p.text, attributes: [
+                .font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .semibold),
+                .foregroundColor: p.color ?? NSColor.labelColor
             ]))
         }
-        s.append(NSAttributedString(string: f.text, attributes: [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium),
-            .foregroundColor: color
-        ]))
         return s
     }
 
